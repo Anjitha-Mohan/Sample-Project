@@ -3,4 +3,4 @@ langchain==0.0.293
 faiss-cpu
 pypdf
 python-dotenv
-openai==0.27.8
+openai==0.28.0
