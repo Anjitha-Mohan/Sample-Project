@@ -1,0 +1,6 @@
+﻿streamlit
+langchain==0.0.293
+faiss-cpu
+pypdf
+python-dotenv
+openai
