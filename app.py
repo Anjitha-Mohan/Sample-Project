@@ -2,6 +2,8 @@ import os
 import tempfile
 import streamlit as st
 from dotenv import load_dotenv
+import types
+import openai
 
 from langchain.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -24,6 +26,16 @@ if RetrievalQA is None:
         "Or update this app to use your installed langchain's API."
     )
     st.stop()
+
+# Compatibility shim: older/newer `openai` packages may not expose an `error`
+# namespace expected by some langchain versions. Provide a minimal shim so
+# `openai.error.Timeout` and related names exist.
+if not hasattr(openai, "error"):
+    openai.error = types.SimpleNamespace(
+        Timeout=getattr(openai, "APITimeoutError", getattr(openai, "OpenAIError", Exception)),
+        APIError=getattr(openai, "APIError", getattr(openai, "OpenAIError", Exception)),
+        RateLimitError=getattr(openai, "RateLimitError", Exception),
+    )
 
 st.set_page_config(
     page_title="RAG Document Assistant",
