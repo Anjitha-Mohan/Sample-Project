@@ -7,7 +7,7 @@ import openai
 
 from langchain.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.embeddings import OpenAIEmbeddings
+from langchain.embeddings import HuggingFaceEmbeddings
 from langchain.chat_models import ChatOpenAI
 from langchain.vectorstores import FAISS
 try:
@@ -90,7 +90,8 @@ if uploaded_file:
 
         chunks = splitter.split_documents(documents)
 
-        embeddings = OpenAIEmbeddings()
+        # Use a compact local Hugging Face sentence-transformers model for embeddings
+        embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
         vectorstore = FAISS.from_documents(chunks, embeddings)
 
         retriever = vectorstore.as_retriever(
