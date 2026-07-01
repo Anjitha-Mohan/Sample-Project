@@ -30,12 +30,33 @@ if RetrievalQA is None:
 # Compatibility shim: older/newer `openai` packages may not expose an `error`
 # namespace expected by some langchain versions. Provide a minimal shim so
 # `openai.error.Timeout` and related names exist.
+err_names = [
+    "APIConnectionError",
+    "APIError",
+    "AuthenticationError",
+    "InvalidRequestError",
+    "OpenAIError",
+    "PermissionError",
+    "RateLimitError",
+    "ServiceUnavailableError",
+    "SignatureVerificationError",
+    "Timeout",
+    "TryAgain",
+    "APITimeoutError",
+]
+
+# Ensure `openai.error` exists and provides the common exception names that
+# some langchain versions expect. Map to attributes available at module-level
+# when possible, otherwise fall back to `Exception`.
 if not hasattr(openai, "error"):
-    openai.error = types.SimpleNamespace(
-        Timeout=getattr(openai, "APITimeoutError", getattr(openai, "OpenAIError", Exception)),
-        APIError=getattr(openai, "APIError", getattr(openai, "OpenAIError", Exception)),
-        RateLimitError=getattr(openai, "RateLimitError", Exception),
-    )
+    openai.error = types.SimpleNamespace()
+
+for name in err_names:
+    if not hasattr(openai.error, name):
+        mapped = getattr(openai, name, None) or getattr(openai, name.replace('Error',''), None)
+        if mapped is None:
+            mapped = getattr(openai, 'OpenAIError', Exception)
+        setattr(openai.error, name, mapped)
 
 st.set_page_config(
     page_title="RAG Document Assistant",
