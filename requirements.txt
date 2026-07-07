@@ -2,6 +2,4 @@
 langchain==0.0.293
 faiss-cpu
 pypdf
-python-dotenv
-openai==0.28.0
 sentence-transformers

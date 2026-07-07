@@ -1,22 +1,15 @@
-import os
 import tempfile
 import streamlit as st
-from dotenv import load_dotenv
-import types
-import openai
 
 from langchain.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain.embeddings import HuggingFaceEmbeddings
-from langchain.chat_models import ChatOpenAI
+from langchain.llms import HuggingFacePipeline
 from langchain.vectorstores import FAISS
 try:
     from langchain.chains import RetrievalQA
 except Exception:
     RetrievalQA = None
-
-
-load_dotenv()
 
 if RetrievalQA is None:
     st.error(
@@ -27,37 +20,6 @@ if RetrievalQA is None:
     )
     st.stop()
 
-# Compatibility shim: older/newer `openai` packages may not expose an `error`
-# namespace expected by some langchain versions. Provide a minimal shim so
-# `openai.error.Timeout` and related names exist.
-err_names = [
-    "APIConnectionError",
-    "APIError",
-    "AuthenticationError",
-    "InvalidRequestError",
-    "OpenAIError",
-    "PermissionError",
-    "RateLimitError",
-    "ServiceUnavailableError",
-    "SignatureVerificationError",
-    "Timeout",
-    "TryAgain",
-    "APITimeoutError",
-]
-
-# Ensure `openai.error` exists and provides the common exception names that
-# some langchain versions expect. Map to attributes available at module-level
-# when possible, otherwise fall back to `Exception`.
-if not hasattr(openai, "error"):
-    openai.error = types.SimpleNamespace()
-
-for name in err_names:
-    if not hasattr(openai.error, name):
-        mapped = getattr(openai, name, None) or getattr(openai, name.replace('Error',''), None)
-        if mapped is None:
-            mapped = getattr(openai, 'OpenAIError', Exception)
-        setattr(openai.error, name, mapped)
-
 st.set_page_config(
     page_title="RAG Document Assistant",
     layout="wide"
@@ -65,12 +27,6 @@ st.set_page_config(
 
 st.title("RAG Document Assistant")
 st.write("Upload a PDF and ask questions based on its content.")
-
-api_key = os.getenv("OPENAI_API_KEY")
-
-if not api_key:
-    st.error("OpenAI API key not found. Please add it to your .env file.")
-    st.stop()
 
 uploaded_file = st.file_uploader("Upload a PDF file", type=["pdf"])
 
@@ -98,9 +54,10 @@ if uploaded_file:
             search_kwargs={"k": 4}
         )
 
-        llm = ChatOpenAI(
-            model="gpt-4o-mini",
-            temperature=0
+        llm = HuggingFacePipeline.from_model_id(
+            model_id="distilgpt2",
+            task="text-generation",
+            pipeline_kwargs={"max_new_tokens": 256, "do_sample": False},
         )
 
         qa_chain = RetrievalQA.from_chain_type(
